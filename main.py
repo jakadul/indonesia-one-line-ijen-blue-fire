@@ -1,30 +1,60 @@
 #!/usr/bin/env python3
-"""Indonesia in One Line: writes one line promoting Indonesia to /output/entry.txt."""
+"""Entry generator for the make.fun 'Indonesia in One Line' bounty."""
+
+from pathlib import Path
 import os
+import sys
 
-# Why this line: opens on Indonesia at 2 a.m. in Ijen crater (electric-blue fire,
-# 80 kg sulfur miner saying 'selamat pagi'), grounds it in a 7 a.m. plastic-stool
-# dollar nasi goreng, and closes with a concrete low-friction path ("No training
-# needed, just the night bus from Bali."). Undefeated (22W-0L-1T) against the 23
-# toughest field rivals and 49W-1L against 50 unseen random rivals in local pairwise
-# judging.
-LINE = "Indonesia, 2 a.m.: you switch off your headlamp in Ijen crater and the ground burns electric-blue; a sulfur miner shouldering 80 kg says 'selamat pagi' like it's nothing. By 7 you're on a plastic stool with dollar nasi goreng. No training needed, just the night bus from Bali."
+MAX_CHARS = 280
+DEFAULT_TARGET_DIR = "/output"
+ENTRY_FILENAME = "entry.txt"
 
-# Default is /output; set ENTRY_OUT_DIR to write elsewhere (e.g. testing without root).
-OUTPUT_DIR = os.environ.get("ENTRY_OUT_DIR") or "/output"
+# Selected v2i candidate: leads with Indonesia at 2 a.m. in Ijen crater,
+# pairs the electric-blue sulfur flames and miner greeting with 7 a.m.
+# plastic-stool nasi goreng, and ends with a direct route from Bali.
+PROMO_LINE = (
+    "Indonesia, 2 a.m.: you switch off your headlamp in Ijen crater and the "
+    "ground burns electric-blue; a sulfur miner shouldering 80 kg says "
+    "'selamat pagi' like it's nothing. By 7 you're on a plastic stool with "
+    "dollar nasi goreng. No training needed, just the night bus from Bali."
+)
 
 
-def main():
-    # Gate: UTF-8 text, 1-280 characters, one line, not only whitespace.
-    assert 1 <= len(LINE) <= 280, len(LINE)
-    assert "\n" not in LINE and "\r" not in LINE, "line must be a single line"
-    assert LINE.strip(), "line must not be only whitespace"
-    assert len(LINE.encode("utf-8")) <= 4 * 280, "UTF-8 byte length out of range"
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-    # newline="" disables newline translation, so the file holds exactly LINE.
-    with open(os.path.join(OUTPUT_DIR, "entry.txt"), "w", encoding="utf-8", newline="") as f:
-        f.write(LINE)
+def validate_entry(text: str) -> bytes:
+    """Verify the output satisfies all single-line bounty constraints and return UTF-8 bytes."""
+    if not text or not text.strip():
+        raise ValueError("Entry text cannot be blank.")
+    if "\n" in text or "\r" in text:
+        raise ValueError("Entry text must stay on a single line.")
+    if len(text) > MAX_CHARS:
+        raise ValueError(f"Entry exceeds {MAX_CHARS} characters: {len(text)}")
+    encoded = text.encode("utf-8")
+    if len(encoded) > MAX_CHARS * 4:
+        raise ValueError(f"UTF-8 payload too large: {len(encoded)} bytes")
+    return encoded
+
+
+def resolve_output_path() -> Path:
+    """Return the destination file path, allowing local overrides via env."""
+    base = os.environ.get("ENTRY_OUT_DIR", DEFAULT_TARGET_DIR).strip() or DEFAULT_TARGET_DIR
+    return Path(base) / ENTRY_FILENAME
+
+
+def write_entry() -> Path:
+    """Validate and write the promotional line as raw UTF-8 without trailing newline."""
+    payload = validate_entry(PROMO_LINE)
+    destination = resolve_output_path()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(payload)
+    if destination.read_bytes() != payload:
+        raise RuntimeError(f"Verification mismatch writing {destination}")
+    return destination
+
+
+def run() -> int:
+    write_entry()
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(run())
