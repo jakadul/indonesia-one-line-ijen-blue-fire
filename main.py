@@ -8,13 +8,19 @@ import os
 # sample of the field and 15 of 16 against its hardest rivals.
 LINE = "Headlamp off at 2 a.m. in Java's Ijen crater: the ground burns electric-blue and a sulfur miner shouldering 80 kg says 'selamat pagi' like it's nothing. By 7, nasi goreng at the trailhead, a dollar. You'll do it before breakfast; you'll talk about it for life."
 
-OUTPUT_DIR = "/output"
+# Default is /output; set ENTRY_OUT_DIR to write elsewhere (e.g. testing without root).
+OUTPUT_DIR = os.environ.get("ENTRY_OUT_DIR") or "/output"
 
 
 def main():
+    # Gate: UTF-8 text, 1-280 characters, one line, not only whitespace.
     assert 1 <= len(LINE) <= 280, len(LINE)
+    assert "\n" not in LINE and "\r" not in LINE, "line must be a single line"
+    assert LINE.strip(), "line must not be only whitespace"
+    assert len(LINE.encode("utf-8")) <= 4 * 280, "UTF-8 byte length out of range"
     os.makedirs(OUTPUT_DIR, exist_ok=True)
-    with open(os.path.join(OUTPUT_DIR, "entry.txt"), "w", encoding="utf-8") as f:
+    # newline="" disables newline translation, so the file holds exactly LINE.
+    with open(os.path.join(OUTPUT_DIR, "entry.txt"), "w", encoding="utf-8", newline="") as f:
         f.write(LINE)
 
 
